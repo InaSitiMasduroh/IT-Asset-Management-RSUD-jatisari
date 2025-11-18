@@ -44,12 +44,12 @@ class ImportAssets extends Command
         }
 
         // Skip header row
-        $header = fgetcsv($handle);
+        $header = fgetcsv($handle, 0, ';');
         if ($header === false) {
             $this->error('Could not read header row');
             return;
         }
-        $this->info('Header: ' . implode(', ', $header));
+        $this->info('Header: ' . implode('; ', $header));
         $this->info('Header column count: ' . count($header));
 
         // Detect CSV type based on filename and header content
@@ -68,9 +68,15 @@ class ImportAssets extends Command
         $skipped = 0;
         $errors = 0;
 
-        while (($row = fgetcsv($handle)) !== false) {
+        while (($row = fgetcsv($handle, 0, ';')) !== false) {
             // Debug: show row info
             $this->info('Processing row with ' . count($row) . ' columns: ' . implode(', ', array_slice($row, 0, 5)) . '...');
+
+            // Skip rows with incorrect column count
+            if (count($row) != count($header)) {
+                $this->warn('Skipped row due to column count mismatch. Expected ' . count($header) . ', got ' . count($row));
+                continue;
+            }
 
             // Skip empty rows or rows that don't contain actual data
             if (empty(array_filter($row))) {
